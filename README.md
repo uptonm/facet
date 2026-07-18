@@ -23,6 +23,7 @@ bun run build      # production build (Turbopack)
 bun run typecheck  # tsc --noEmit
 bun run lint       # biome check
 bun run format     # biome format --write
+bun test           # unit tests (phase math)
 ```
 
 ## How it's wired
@@ -41,9 +42,11 @@ Read [`DESIGN.md`](./DESIGN.md) for the full picture. The short version:
 ## Make it yours
 
 1. **Copy** — edit `lib/acts.ts` (headings, body, phase labels, accent colors).
-2. **Projects** — replace the mini-scenes in `components/acts/portals/PortalsAct.tsx`.
+2. **Projects** — edit `lib/projects.ts` (title, blurb, link, color, portal shape);
+   the DOM list and the 3D portals both read from it.
 3. **Contact** — the mailto in `app/page.tsx`.
-4. **Go deeper** — follow any `EXTEND:` seam (custom crystal shader, text-shaped
+4. **Deploy URL** — set `NEXT_PUBLIC_SITE_URL` so OG/Twitter cards resolve.
+5. **Go deeper** — follow any `EXTEND:` seam (custom crystal shader, text-shaped
    particles, per-portal routing).
 
 ## Deploy (Vercel)

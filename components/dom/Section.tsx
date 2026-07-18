@@ -1,10 +1,21 @@
+import type { ReactNode } from "react";
 import type { Act } from "@/lib/acts";
 
 /**
- * One scroll section of crawlable copy, alternating sides. Rendered as real
- * server HTML so the content is indexable even though the canvas is client-only.
+ * One scroll section of crawlable copy, alternating sides, rendered as real
+ * server HTML (indexable even though the canvas is client-only). One section
+ * per act keeps the 3D phase aligned with its caption. `children` hangs extra
+ * content (a project list, a contact link) under the body.
  */
-export function Section({ act, index }: { act: Act; index: number }) {
+export function Section({
+  act,
+  index,
+  children,
+}: {
+  act: Act;
+  index: number;
+  children?: ReactNode;
+}) {
   const align = index % 2 === 0 ? "items-start text-left" : "items-end text-right";
   return (
     <section
@@ -16,6 +27,7 @@ export function Section({ act, index }: { act: Act; index: number }) {
       </p>
       <h2 className="max-w-2xl text-4xl font-light leading-tight md:text-6xl">{act.heading}</h2>
       <p className="max-w-md text-sm leading-relaxed text-white/60 md:text-base">{act.body}</p>
+      {children}
     </section>
   );
 }

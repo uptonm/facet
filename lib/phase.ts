@@ -2,31 +2,33 @@ import { MathUtils } from "three";
 import { ACT_COUNT } from "./acts";
 
 /**
- * Scroll progress (0→1) is split into `ACT_COUNT` equal segments. Each act owns
- * one segment; neighbouring acts cross-fade across a `fade` band at the shared
- * boundary, which is what turns a hard cut into a "melt" between phases.
+ * Acts are pinned to evenly spaced scroll "centers": with N acts over N
+ * full-height sections, act i peaks exactly when section i fills the viewport,
+ * so the 3D phase always lines up with its caption. `center_i = i / (N - 1)`,
+ * mapping the first act to progress 0 and the last to progress 1.
  */
+const SPACING = 1 / (ACT_COUNT - 1);
 
-/** How far, within its own segment, an act has advanced (0→1). Drives per-act motion. */
+export function actCenter(index: number): number {
+  return index * SPACING;
+}
+
+/** Eased, triangular cross-fade: 1 at this act's centre, 0 at a neighbour's. */
+export function actWeight(progress: number, index: number): number {
+  const d = Math.min(Math.abs(progress - actCenter(index)) / SPACING, 1);
+  return 1 - MathUtils.smoothstep(d, 0, 1);
+}
+
+/** A 0→1 sweep across this act's active band, for driving internal motion. */
 export function actLocal(progress: number, index: number): number {
-  const seg = 1 / ACT_COUNT;
-  return MathUtils.clamp((progress - index * seg) / seg, 0, 1);
+  const start = actCenter(index) - SPACING / 2;
+  return MathUtils.clamp((progress - start) / SPACING, 0, 1);
 }
 
 /**
- * Visibility weight (0→1) for an act at a given global progress. The first and
- * last acts hold at full weight past the document edges so the crystal is solid
- * at the very top and the liquid is fully resolved at the very bottom.
+ * Transition amount from act `index` to `index + 1`: 0 when `index` is centred,
+ * 1 when the next act is centred. Drives cross-act morphs (e.g. crystal → particles).
  */
-export function actWeight(progress: number, index: number, fade = 0.5): number {
-  const seg = 1 / ACT_COUNT;
-  const start = index * seg;
-  const end = start + seg;
-  const band = seg * fade;
-
-  const rise = index === 0 ? 1 : MathUtils.smoothstep(progress, start - band, start + band);
-  const fall =
-    index === ACT_COUNT - 1 ? 1 : 1 - MathUtils.smoothstep(progress, end - band, end + band);
-
-  return MathUtils.clamp(Math.min(rise, fall), 0, 1);
+export function handoff(progress: number, index: number): number {
+  return MathUtils.clamp((progress - actCenter(index)) / SPACING, 0, 1);
 }

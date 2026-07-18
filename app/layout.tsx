@@ -5,7 +5,12 @@ import "./globals.css";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "facet — one crystal, many faces",
   description:
     "A Three.js portfolio starter: a scroll-driven journey through four phases of matter — crystal, particles, portals, and liquid metal. Built with Next.js, React Three Fiber, and Bun.",
@@ -13,6 +18,11 @@ export const metadata: Metadata = {
     title: "facet — one crystal, many faces",
     description: "A scroll-driven Three.js portfolio starter in four phases of matter.",
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "facet — one crystal, many faces",
+    description: "A scroll-driven Three.js portfolio starter in four phases of matter.",
   },
 };
 

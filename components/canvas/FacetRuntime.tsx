@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ReducedMotionPoster } from "@/components/dom/ReducedMotionPoster";
 import { useFacet } from "@/lib/store";
 import { useReducedMotion } from "@/lib/useReducedMotion";
@@ -20,6 +20,7 @@ const Scene = dynamic(() => import("@/components/canvas/Scene").then((m) => m.Sc
  */
 export function FacetRuntime() {
   const reduced = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
   const setTarget = useFacet((s) => s.setTarget);
   const setPointer = useFacet((s) => s.setPointer);
   const setReducedMotion = useFacet((s) => s.setReducedMotion);
@@ -27,6 +28,8 @@ export function FacetRuntime() {
   useEffect(() => {
     setReducedMotion(reduced);
   }, [reduced, setReducedMotion]);
+
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (reduced) return;
@@ -54,7 +57,16 @@ export function FacetRuntime() {
   }, [reduced, setTarget, setPointer]);
 
   return (
-    <div className="fixed inset-0 z-0" aria-hidden="true">
+    <div
+      className={`fixed inset-0 z-0 ${
+        reduced
+          ? "opacity-100"
+          : mounted
+            ? "opacity-100 transition-opacity duration-1000"
+            : "opacity-0"
+      }`}
+      aria-hidden="true"
+    >
       {reduced ? <ReducedMotionPoster /> : <Scene />}
     </div>
   );

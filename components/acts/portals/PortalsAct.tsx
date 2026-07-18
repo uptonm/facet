@@ -5,17 +5,10 @@ import { useFrame } from "@react-three/fiber";
 import { useRef, useState } from "react";
 import { type Group, MathUtils, type Mesh } from "three";
 import { actLocal, actWeight } from "@/lib/phase";
+import { PROJECTS, type Project } from "@/lib/projects";
 import { useFacet } from "@/lib/store";
 
 const INDEX = 2;
-
-const PORTALS = [
-  { color: "#b98eff", shape: "knot" },
-  { color: "#8ec5ff", shape: "ico" },
-  { color: "#8effc8", shape: "box" },
-] as const;
-
-type PortalDef = (typeof PORTALS)[number];
 
 /** The little world seen through each portal — its own scene, lights, and background. */
 function MiniWorld({ color, shape }: { color: string; shape: string }) {
@@ -46,9 +39,9 @@ function MiniWorld({ color, shape }: { color: string; shape: string }) {
   );
 }
 
-function Portal({ index, def }: { index: number; def: PortalDef }) {
+function Portal({ index, project }: { index: number; project: Project }) {
   const group = useRef<Group>(null);
-  const [hover, setHover] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useFrame((_, dt) => {
     const g = group.current;
@@ -60,12 +53,16 @@ function Portal({ index, def }: { index: number; def: PortalDef }) {
     if (!g.visible) return;
 
     const local = actLocal(progress, INDEX);
-    const target = (hover ? 1.12 : 1) * MathUtils.lerp(0.4, 1, local) * w;
+    const target = (open ? 1.12 : 1) * MathUtils.lerp(0.4, 1, local) * w;
     g.scale.x = MathUtils.damp(g.scale.x, target, 6, dt);
     g.scale.y = MathUtils.damp(g.scale.y, target, 6, dt);
     g.scale.z = MathUtils.damp(g.scale.z, target, 6, dt);
     g.position.y = MathUtils.damp(g.position.y, (1 - local) * -1.5, 6, dt);
   });
+
+  const visit = () => {
+    if (project.href && project.href !== "#") window.open(project.href, "_blank", "noopener");
+  };
 
   return (
     <group ref={group} position={[(index - 1) * 2.2, 0, 0]} visible={false}>
@@ -73,14 +70,23 @@ function Portal({ index, def }: { index: number; def: PortalDef }) {
         args={[1.7, 2.3, 0.2]}
         radius={0.12}
         smoothness={6}
+        // Hover (desktop) and tap (touch) both open the card; tap also visits.
         onPointerOver={(e) => {
           e.stopPropagation();
-          setHover(true);
+          setOpen(true);
         }}
-        onPointerOut={() => setHover(false)}
+        onPointerOut={() => setOpen(false)}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          setOpen(true);
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          visit();
+        }}
       >
         <MeshPortalMaterial resolution={512} blur={0}>
-          <MiniWorld color={def.color} shape={def.shape} />
+          <MiniWorld color={project.color} shape={project.shape} />
         </MeshPortalMaterial>
       </RoundedBox>
     </group>
@@ -89,13 +95,13 @@ function Portal({ index, def }: { index: number; def: PortalDef }) {
 
 /**
  * Act 3 — Framed. Particles condense into portal windows, each a live peek into
- * its own scene. Hover opens a card wider. Wire real projects here.
+ * its own scene. Driven by `lib/projects.ts`; hover/tap opens a card.
  */
 export function PortalsAct() {
   return (
     <group>
-      {PORTALS.map((def, i) => (
-        <Portal key={def.color} index={i} def={def} />
+      {PROJECTS.map((project, i) => (
+        <Portal key={project.title} index={i} project={project} />
       ))}
     </group>
   );

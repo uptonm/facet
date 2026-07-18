@@ -10,24 +10,29 @@ import {
   type ShaderMaterial,
   Vector2,
 } from "three";
+import { deviceTier } from "@/lib/deviceTier";
 import { glsl } from "@/lib/glsl";
-import { actLocal, actWeight } from "@/lib/phase";
+import { actLocal, actWeight, handoff } from "@/lib/phase";
 import { useFacet } from "@/lib/store";
 
 const INDEX = 1;
 
 // Motion lives in the vertex shader (positions never touch JS after upload),
-// which is how thousands of particles stay cheap. `uProgress` disperses the
-// galaxy into a nebula; `uPointer` repels it near the cursor.
+// which is how thousands of particles stay cheap. `uMorph` blends each particle
+// from its seat on the crystal's surface (0) out to the galaxy (1) — the real
+// crystal→particles phase change. `uProgress` then disperses the galaxy into a
+// nebula; `uPointer` repels it near the cursor.
 const vertexShader = glsl`
   uniform float uTime;
   uniform float uSize;
   uniform float uProgress;
+  uniform float uMorph;
   uniform vec2 uPointer;
   uniform float uPixelRatio;
   attribute float aScale;
   attribute vec3 aColor;
   attribute vec3 aRandom;
+  attribute vec3 aCrystal;
   varying vec3 vColor;
 
   vec3 flow(vec3 p) {
@@ -40,20 +45,22 @@ const vertexShader = glsl`
 
   void main() {
     vColor = aColor;
-    vec3 pos = position;
+    vec3 g = position;
 
-    float radius = length(pos.xz);
+    float radius = length(g.xz);
     float angle = uTime * 0.06 * (1.0 / (radius + 0.4));
     float s = sin(angle);
     float c = cos(angle);
-    pos.xz = mat2(c, -s, s, c) * pos.xz;
+    g.xz = mat2(c, -s, s, c) * g.xz;
 
-    pos += flow(pos * 0.6 + aRandom) * uProgress * (1.2 + aRandom.x);
-    pos += aRandom * uProgress * 1.5;
+    g += flow(g * 0.6 + aRandom) * uProgress * (1.2 + aRandom.x);
+    g += aRandom * uProgress * 1.5;
 
-    vec2 toP = pos.xz - uPointer * 3.0;
+    vec2 toP = g.xz - uPointer * 3.0;
     float d = length(toP);
-    pos.xz += normalize(toP + 0.0001) * (0.4 / (d * d + 0.3)) * (1.0 - uProgress);
+    g.xz += normalize(toP + 0.0001) * (0.4 / (d * d + 0.3)) * (1.0 - uProgress);
+
+    vec3 pos = mix(aCrystal, g, uMorph);
 
     vec4 mv = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mv;
@@ -75,24 +82,23 @@ const fragmentShader = glsl`
 `;
 
 /**
- * Act 2 — Gas. A GPU particle galaxy that swirls, disperses on scroll, and
- * reacts to the cursor. Count is snapshotted from the quality factor at mount.
+ * Act 2 — Gas. A GPU particle galaxy that emerges from the crystal, swirls,
+ * disperses on scroll, and reacts to the cursor. Count is chosen from the device
+ * tier at mount, before PerformanceMonitor has any frames to react to.
  *
- * EXTEND: sample text/logo pixels into the target positions so the field spells
- * your name before it dissolves (a `sampleTextToPositions` helper is the seam).
+ * EXTEND: replace the galaxy target positions with text/logo pixels so the field
+ * spells your name before it dissolves.
  */
 export function ParticlesAct() {
   const points = useRef<Points>(null);
   const material = useRef<ShaderMaterial>(null);
   const gl = useThree((s) => s.gl);
 
-  const count = useMemo(
-    () => Math.floor(MathUtils.lerp(6000, 22000, useFacet.getState().quality)),
-    [],
-  );
+  const count = useMemo(() => Math.floor(MathUtils.lerp(6000, 22000, deviceTier())), []);
 
-  const { positions, colors, scales, randoms } = useMemo(() => {
+  const { positions, crystal, colors, scales, randoms } = useMemo(() => {
     const positions = new Float32Array(count * 3);
+    const crystal = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
     const scales = new Float32Array(count);
     const randoms = new Float32Array(count * 3);
@@ -100,12 +106,13 @@ export function ParticlesAct() {
     const outside = new Color("#5b8cff");
     const arms = 4;
     const radiusMax = 3;
+    const crystalR = 1.35;
 
     for (let i = 0; i < count; i++) {
+      // Galaxy target.
       const radius = Math.random() ** 0.6 * radiusMax;
       const branch = ((i % arms) / arms) * Math.PI * 2 + radius * 0.8;
       const scatter = () => Math.random() ** 3 * (Math.random() < 0.5 ? 1 : -1) * 0.35 * radius;
-
       positions.set(
         [
           Math.cos(branch) * radius + scatter(),
@@ -114,12 +121,25 @@ export function ParticlesAct() {
         ],
         i * 3,
       );
-      const c = inside.clone().lerp(outside, radius / radiusMax);
-      colors.set([c.r, c.g, c.b], i * 3);
+
+      // Crystal-surface seat (uniform point on a sphere ≈ the crystal silhouette).
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      crystal.set(
+        [
+          crystalR * Math.sin(phi) * Math.cos(theta),
+          crystalR * Math.cos(phi),
+          crystalR * Math.sin(phi) * Math.sin(theta),
+        ],
+        i * 3,
+      );
+
+      const col = inside.clone().lerp(outside, radius / radiusMax);
+      colors.set([col.r, col.g, col.b], i * 3);
       scales[i] = Math.random() * 0.8 + 0.2;
       randoms.set([Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1], i * 3);
     }
-    return { positions, colors, scales, randoms };
+    return { positions, crystal, colors, scales, randoms };
   }, [count]);
 
   const uniforms = useMemo(
@@ -127,6 +147,7 @@ export function ParticlesAct() {
       uTime: { value: 0 },
       uSize: { value: 22 },
       uProgress: { value: 0 },
+      uMorph: { value: 0 },
       uPointer: { value: new Vector2() },
       uWeight: { value: 0 },
       uPixelRatio: { value: 1 },
@@ -147,6 +168,7 @@ export function ParticlesAct() {
     u.uTime.value += dt;
     u.uWeight.value = w;
     u.uProgress.value = actLocal(progress, INDEX);
+    u.uMorph.value = handoff(progress, INDEX - 1);
     u.uPixelRatio.value = gl.getPixelRatio();
     (u.uPointer.value as Vector2).set(pointer.x, pointer.y);
   });
@@ -155,6 +177,7 @@ export function ParticlesAct() {
     <points ref={points} visible={false}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        <bufferAttribute attach="attributes-aCrystal" args={[crystal, 3]} />
         <bufferAttribute attach="attributes-aColor" args={[colors, 3]} />
         <bufferAttribute attach="attributes-aScale" args={[scales, 1]} />
         <bufferAttribute attach="attributes-aRandom" args={[randoms, 3]} />
