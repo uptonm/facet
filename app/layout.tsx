@@ -5,12 +5,14 @@ import "./globals.css";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
+// Canonical production origin. Override with NEXT_PUBLIC_SITE_URL if you fork
+// this to your own domain; the default is the live deployment so OG/Twitter
+// cards and the canonical URL resolve to the custom domain, not *.vercel.app.
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://facet.uptonm.dev";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  alternates: { canonical: "/" },
   title: "facet — one crystal, many faces",
   description:
     "A Three.js portfolio starter: a scroll-driven journey through four phases of matter — crystal, particles, portals, and liquid metal. Built with Next.js, React Three Fiber, and Bun.",
