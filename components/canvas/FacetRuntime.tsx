@@ -54,7 +54,7 @@ export function FacetRuntime() {
   }, [reduced, setTarget, setPointer]);
 
   return (
-    <div className="fixed inset-0 -z-10" aria-hidden="true">
+    <div className="fixed inset-0 z-0" aria-hidden="true">
       {reduced ? <ReducedMotionPoster /> : <Scene />}
     </div>
   );
