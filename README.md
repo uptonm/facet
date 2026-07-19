@@ -1,64 +1,93 @@
-# facet
+<p align="center">
+  <img src="./public/icon-192.png" width="96" alt="facet logo">
+</p>
 
-> One crystal, many faces. A Three.js portfolio starter built as a scroll-driven
-> journey through four phases of matter: **crystal → particles → portals → liquid**.
+<h1 align="center"><code>facet</code></h1>
 
-Next.js 16 (App Router) · React 19 · React Three Fiber v9 · Bun · Biome.
+<p align="center"><strong>One crystal. Four phases. A portfolio that transforms as you scroll.</strong></p>
+
+<p align="center">
+  A customizable Three.js journey through crystal, particles, portals, and liquid metal.<br>
+  One persistent canvas, crawlable content, adaptive performance, and a reduced-motion fallback.
+</p>
+
+<p align="center">
+  <a href="https://facet.uptonm.dev">Website</a> ·
+  <a href="#the-journey">The journey</a> ·
+  <a href="#make-it-yours">Customization</a> ·
+  <a href="#architecture">Architecture</a>
+</p>
 
 ## Quick start
 
 ```bash
 bun install
-bun dev            # http://localhost:3000 — scroll through the four acts
+bun dev
 ```
 
-Scroll drives everything; move the cursor to push the particle field and poke
-the liquid metal; hover the portals to open them.
+Open [localhost:3000](http://localhost:3000), then scroll through the four
+acts. Move the pointer through the particle field and liquid surface, and hover
+over a project portal to enlarge it; clicking follows its configured link.
 
-## Scripts
+## The journey
 
-```bash
-bun dev            # dev server (Turbopack)
-bun run build      # production build (Turbopack)
-bun run typecheck  # tsc --noEmit
-bun run lint       # biome check
-bun run format     # biome format --write
-bun test           # unit tests (phase math)
-```
+| Act | Rendering | Experience |
+| --- | --- | --- |
+| Crystal | Refractive icosahedron in a procedural environment | Establishes the resting state and hero |
+| Particles | GPU-driven point field with shader-based motion | The pointer repels and disturbs the field |
+| Portals | Framed React Three Fiber mini-scenes | Hover enlarges each portal; click follows its configured link |
+| Liquid | Full-screen raymarched chrome metaballs | The pointer pushes and reshapes the surface |
 
-## How it's wired
+## Architecture
 
-Read [`DESIGN.md`](./DESIGN.md) for the full picture. The short version:
+- [`components/canvas/FacetRuntime.tsx`](./components/canvas/FacetRuntime.tsx)
+  turns scroll, pointer, and motion preferences into shared state.
+- [`lib/phase.ts`](./lib/phase.ts) maps normalized page progress to each act's
+  local progress and cross-fade weight.
+- [`components/canvas/Scene.tsx`](./components/canvas/Scene.tsx) owns one
+  persistent React Three Fiber canvas; most act-level animation idles when its
+  scene is not visible.
+- The DOM overlay remains server-rendered and crawlable while the WebGL scene
+  mounts client-side.
+- Adaptive DPR scales pixel ratio, the performance monitor adjusts liquid
+  raymarch steps, and the initial device tier sets particle count;
+  `prefers-reduced-motion` replaces the canvas with a static poster.
 
-- **One persistent `<Canvas>`** fixed behind the page, mounted client-side only.
-- **Scroll → `progress` (0→1) → per-act weight.** `lib/phase.ts` cross-fades
-  neighbouring acts at their boundaries (the "melt"); each act self-selects from
-  the store in its own `useFrame` and idles when off-screen.
-- **Acts are isolated modules** in `components/acts/<id>/`. Each has an `EXTEND`
-  comment marking where to go deeper without touching its neighbours.
-- **Performance is built in:** `PerformanceMonitor` + `AdaptiveDpr` scale
-  quality, and `prefers-reduced-motion` swaps in a static poster.
+See [`DESIGN.md`](./DESIGN.md) for the rendering model and extension seams.
 
 ## Make it yours
 
-1. **Copy** — edit `lib/acts.ts` (headings, body, phase labels, accent colors).
-2. **Projects** — edit `lib/projects.ts` (title, blurb, link, color, portal shape);
-   the DOM list and the 3D portals both read from it.
-3. **Contact** — the mailto in `app/page.tsx`.
-4. **Deploy URL** — set `NEXT_PUBLIC_SITE_URL` so OG/Twitter cards resolve.
-5. **Go deeper** — follow any `EXTEND:` seam (custom crystal shader, text-shaped
-   particles, per-portal routing).
+| Change | Source |
+| --- | --- |
+| Headings, copy, phase names, and accent colors | [`lib/acts.ts`](./lib/acts.ts) |
+| Project names, blurbs, links, colors, and portal shapes | [`lib/projects.ts`](./lib/projects.ts) |
+| Contact link and page composition | [`app/page.tsx`](./app/page.tsx) |
+| Individual shaders and scenes | [`components/acts`](./components/acts) |
+| Canonical metadata URL | `NEXT_PUBLIC_SITE_URL` |
 
-## Deploy (Vercel)
+The starter ships with placeholder projects and contact details; replace them
+before publishing a portfolio.
 
-Push to a Git repo and import it at [vercel.com/new](https://vercel.com/new) —
-zero config. Or:
+## Development
 
-```bash
-bunx vercel        # preview
-bunx vercel --prod # production
-```
+| Command | Purpose |
+| --- | --- |
+| `bun dev` | Start the Next.js development server |
+| `bun run build` | Create a production build |
+| `bun start` | Serve the production build |
+| `bun run typecheck` | Run TypeScript without emitting files |
+| `bun run lint` | Check the project with Biome |
+| `bun run format` | Format the project with Biome |
+| `bun test` | Run the phase-math unit tests |
 
-## License
+## Deployment
 
-MIT — do whatever. Attribution appreciated, not required.
+Local and preview environments stay public. Production always reads the fleet
+gate configuration—even when the gate is unlocked—and requires:
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Browser-side Clerk provider |
+| `CLERK_SECRET_KEY` | Server-side Clerk access |
+| `GATES_ORG_ID` | Organization that stores the fleet gate flags |
+| `GATES_APP_ID=facet` | This deployment's gate key |

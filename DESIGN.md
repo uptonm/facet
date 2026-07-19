@@ -16,8 +16,8 @@ intentional artistry (not a demo reel) because they're states of the same matter
 | Runtime / PM | Bun |
 | Lint / format | Biome |
 | 3D | three, @react-three/fiber v9, @react-three/drei, @react-three/postprocessing |
-| State | zustand (imperative bridge), leva (dev tuning — add as needed) |
-| Animation | gsap, maath, `THREE.MathUtils.damp` |
+| State | zustand (imperative bridge) |
+| Animation | `THREE.MathUtils.damp` + inline GLSL shaders |
 | Styling | Tailwind v4 (DOM overlay only) |
 | Shaders | inline `glsl\`...\`` template strings (no bundler loader) |
 
