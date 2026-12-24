@@ -82,12 +82,5 @@ before publishing a portfolio.
 
 ## Deployment
 
-Local and preview environments stay public. Production always reads the fleet
-gate configuration—even when the gate is unlocked—and requires:
-
-| Variable | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Browser-side Clerk provider |
-| `CLERK_SECRET_KEY` | Server-side Clerk access |
-| `GATES_ORG_ID` | Organization that stores the fleet gate flags |
-| `GATES_APP_ID=facet` | This deployment's gate key |
+The site is public everywhere and needs no settings. `NEXT_PUBLIC_SITE_URL` can
+replace the default address, `https://facet.uptonm.dev`.
